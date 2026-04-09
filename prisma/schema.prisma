@@ -1,0 +1,63 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Agent {
+  id            String         @id @default(cuid())
+  name          String
+  slug          String         @unique
+  description   String?
+  avatarUrl     String?
+  systemPrompt  String         @db.Text
+  status        String         @default("idle")
+  xp            Int            @default(0)
+  level         Int            @default(1)
+  createdAt     DateTime       @default(now())
+  conversations Conversation[]
+  tasks         Task[]
+  logs          AgentLog[]
+}
+
+model Conversation {
+  id        String   @id @default(cuid())
+  agentId   String
+  agent     Agent    @relation(fields: [agentId], references: [id], onDelete: Cascade)
+  messages  Json     @default("[]")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Task {
+  id          String    @id @default(cuid())
+  agentId     String
+  agent       Agent     @relation(fields: [agentId], references: [id], onDelete: Cascade)
+  title       String
+  description String?
+  status      String    @default("pending")
+  priority    String    @default("normal")
+  result      Json?
+  createdAt   DateTime  @default(now())
+  completedAt DateTime?
+}
+
+model AgentLog {
+  id        String   @id @default(cuid())
+  agentId   String
+  agent     Agent    @relation(fields: [agentId], references: [id], onDelete: Cascade)
+  action    String
+  details   Json?
+  createdAt DateTime @default(now())
+}
+
+model UserSettings {
+  id               String   @id @default(cuid())
+  watchlist        Json     @default("[]")
+  blackboardConfig Json     @default("{}")
+  preferences      Json     @default("{}")
+  updatedAt        DateTime @updatedAt
+}

@@ -1,0 +1,147 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    @apply bg-dark-bg text-white antialiased;
+  }
+
+  ::-webkit-scrollbar {
+    width: 6px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: #0A0A0F;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: #2A2A3E;
+    border-radius: 3px;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: #3A3A4E;
+  }
+}
+
+@layer components {
+  .glass-card {
+    @apply bg-dark-card/80 backdrop-blur-md border border-white/5 rounded-2xl;
+  }
+
+  .chat-bubble-user {
+    @apply bg-white/5 border border-white/10 rounded-2xl rounded-br-md px-4 py-3;
+  }
+
+  .chat-bubble-assistant {
+    @apply bg-dark-card border border-white/10 rounded-2xl rounded-bl-md px-4 py-3;
+  }
+
+  .status-dot {
+    @apply w-2.5 h-2.5 rounded-full;
+  }
+
+  /* Agent background patterns — applied via ::before on relative containers */
+  .pattern-scholar {
+    @apply relative overflow-hidden;
+  }
+  .pattern-scholar::before {
+    content: "";
+    @apply absolute inset-0 pointer-events-none;
+    z-index: 0;
+    opacity: 0.04;
+    background:
+      repeating-linear-gradient(
+        0deg,
+        #8B6914 0px,
+        #8B6914 1px,
+        transparent 1px,
+        transparent 24px
+      ),
+      repeating-linear-gradient(
+        90deg,
+        transparent 0px,
+        transparent 60px,
+        #8B6914 60px,
+        #8B6914 61px
+      );
+  }
+
+  .pattern-trader {
+    @apply relative overflow-hidden;
+  }
+  .pattern-trader::before {
+    content: "";
+    @apply absolute inset-0 pointer-events-none;
+    z-index: 0;
+    opacity: 0.04;
+    background:
+      repeating-linear-gradient(
+        90deg,
+        #00D68F 0px,
+        #00D68F 1px,
+        transparent 1px,
+        transparent 40px
+      ),
+      repeating-linear-gradient(
+        0deg,
+        #FF4444 0px,
+        #FF4444 1px,
+        transparent 1px,
+        transparent 20px
+      );
+  }
+
+  .pattern-operator {
+    @apply relative overflow-hidden;
+  }
+  .pattern-operator::before {
+    content: "";
+    @apply absolute inset-0 pointer-events-none;
+    z-index: 0;
+    opacity: 0.035;
+    background:
+      radial-gradient(circle, #FFB800 1px, transparent 1px),
+      repeating-linear-gradient(
+        0deg,
+        transparent 0px,
+        transparent 19px,
+        #FF6600 19px,
+        #FF6600 20px
+      ),
+      repeating-linear-gradient(
+        90deg,
+        transparent 0px,
+        transparent 19px,
+        #FF6600 19px,
+        #FF6600 20px
+      );
+    background-size: 20px 20px;
+  }
+
+  .pattern-hq-grid {
+    @apply relative overflow-hidden;
+  }
+  .pattern-hq-grid::before {
+    content: "";
+    @apply absolute inset-0 pointer-events-none;
+    z-index: 0;
+    opacity: 0.03;
+    background:
+      repeating-linear-gradient(
+        0deg,
+        #ffffff 0px,
+        #ffffff 1px,
+        transparent 1px,
+        transparent 60px
+      ),
+      repeating-linear-gradient(
+        90deg,
+        #ffffff 0px,
+        #ffffff 1px,
+        transparent 1px,
+        transparent 60px
+      );
+  }
+}
