@@ -10,6 +10,9 @@ import {
 } from "@/lib/agents"
 import { awardXP } from "@/lib/gamification"
 import { XP_REWARDS, type ChatMessage } from "@/lib/types"
+import { buildScholarContext } from "@/lib/scholar-context"
+import { buildTraderContext } from "@/lib/trader-context"
+import type { CoreMessage, ImagePart, TextPart } from "ai"
 
 export async function POST(
   request: NextRequest,
@@ -27,6 +30,8 @@ export async function POST(
     const body = await request.json()
     const clientMessages = body.messages || []
     const latestUserMessage = clientMessages[clientMessages.length - 1]
+    // Extra image data passed from ChatInterface via useChat body option
+    const imageUrl = body.imageUrl as string | undefined
 
     if (!latestUserMessage || latestUserMessage.role !== "user") {
       return new Response(JSON.stringify({ error: "No user message" }), {
@@ -41,7 +46,7 @@ export async function POST(
     const conversation = await getOrCreateConversation(agent.id)
     const history = await getConversationMessages(conversation.id)
 
-    // Save user message to DB
+    // Save user message to DB (text only — images are ephemeral)
     const userMsg: ChatMessage = {
       role: "user",
       content: latestUserMessage.content,
@@ -50,16 +55,48 @@ export async function POST(
     await appendMessage(conversation.id, userMsg)
 
     // Build messages for Claude from server-side history
-    const messagesForClaude = [
-      ...history.map((m) => ({
-        role: m.role as "user" | "assistant",
-        content: m.content,
-      })),
-      { role: "user" as const, content: latestUserMessage.content },
-    ]
+    const messagesForClaude: CoreMessage[] = history.map((m) => ({
+      role: m.role as "user" | "assistant",
+      content: m.content,
+    }))
+
+    // Build the latest user message — multimodal if image is present
+    if (imageUrl) {
+      const parts: (TextPart | ImagePart)[] = [
+        {
+          type: "image" as const,
+          image: imageUrl,
+        },
+        {
+          type: "text" as const,
+          text: latestUserMessage.content || "Look at this image and solve it.",
+        },
+      ]
+      messagesForClaude.push({ role: "user", content: parts })
+    } else {
+      messagesForClaude.push({
+        role: "user" as const,
+        content: latestUserMessage.content,
+      })
+    }
 
     // Stream response
-    const result = streamChat(agent.systemPrompt, messagesForClaude)
+    // For Scholar: inject real cached Blackboard data into system prompt
+    let systemPrompt = agent.systemPrompt
+    if (slug === "scholar") {
+      const context = await buildScholarContext()
+      if (context) {
+        systemPrompt = `${agent.systemPrompt}\n\n${context}`
+      }
+    }
+    if (slug === "trader") {
+      const context = await buildTraderContext()
+      if (context) {
+        systemPrompt = `${agent.systemPrompt}\n\n${context}`
+      }
+    }
+
+    const result = streamChat(systemPrompt, messagesForClaude)
 
     // Award XP immediately
     awardXP(agent.id, XP_REWARDS.interaction, "chat_interaction").catch(
@@ -78,6 +115,7 @@ export async function POST(
       await updateAgentStatus(agent.id, "idle")
       await createLog(agent.id, "chat_response", {
         messageLength: text.length,
+        hasImage: !!imageUrl,
       })
     }).catch(async (error) => {
       console.error("Stream error:", error)

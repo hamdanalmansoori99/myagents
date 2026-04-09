@@ -120,6 +120,59 @@
     background-size: 20px 20px;
   }
 
+  /* Chat markdown prose overrides */
+  .chat-prose {
+    @apply text-white/80;
+  }
+  .chat-prose h1 {
+    @apply text-base font-bold text-white mt-3 mb-1.5;
+  }
+  .chat-prose h2 {
+    @apply text-sm font-semibold text-white mt-2.5 mb-1;
+  }
+  .chat-prose h3 {
+    @apply text-sm font-medium text-white/90 mt-2 mb-1;
+  }
+  .chat-prose p {
+    @apply text-sm leading-relaxed my-1.5;
+  }
+  .chat-prose ul, .chat-prose ol {
+    @apply text-sm my-1.5 pl-4;
+  }
+  .chat-prose li {
+    @apply my-0.5;
+  }
+  .chat-prose strong {
+    @apply text-white font-semibold;
+  }
+  .chat-prose a {
+    @apply text-[#00C2FF] underline decoration-[#00C2FF]/30 hover:decoration-[#00C2FF]/60;
+  }
+  .chat-prose code {
+    @apply text-xs bg-white/10 text-[#FFB800] px-1.5 py-0.5 rounded;
+  }
+  .chat-prose pre {
+    @apply bg-black/40 border border-white/5 rounded-lg p-3 my-2 overflow-x-auto;
+  }
+  .chat-prose pre code {
+    @apply bg-transparent p-0 text-white/80;
+  }
+  .chat-prose blockquote {
+    @apply border-l-2 border-white/20 pl-3 italic text-white/60 my-2;
+  }
+  .chat-prose hr {
+    @apply border-white/10 my-3;
+  }
+  .chat-prose table {
+    @apply text-xs w-full my-2;
+  }
+  .chat-prose th {
+    @apply text-left font-semibold text-white/70 pb-1 border-b border-white/10;
+  }
+  .chat-prose td {
+    @apply py-1 border-b border-white/5;
+  }
+
   .pattern-hq-grid {
     @apply relative overflow-hidden;
   }

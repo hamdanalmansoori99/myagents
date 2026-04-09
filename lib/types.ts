@@ -128,3 +128,98 @@ export function getRankTitle(slug: AgentSlug, level: number): string {
   const index = Math.min(Math.floor((level - 1) / 10), ranks.length - 1)
   return ranks[index]
 }
+
+// --- Scholar Types ---
+
+export type ScholarTab = "chat" | "homework" | "materials" | "briefing"
+
+export interface ScholarContentItem {
+  id: string
+  title: string
+  description?: string
+  courseId: string
+  courseName: string
+  parentId: string | null
+  category: "assignment" | "document" | "file" | "lesson" | "link" | "tool" | "folder" | "other"
+  mimeType?: string
+  fileName?: string
+  hasAttachments: boolean
+  created: string
+  modified: string
+}
+
+export interface ScholarMaterial {
+  courseId: string
+  courseName: string
+  contentId: string
+  title: string
+  textPreview: string
+  pages: number
+}
+
+export interface ScholarAssignment {
+  id: string
+  name: string
+  courseName: string
+  courseId: string
+  dueDate: string | null
+  pointsPossible: number
+  score: number | null
+  status: "graded" | "upcoming" | "overdue" | "no_due_date"
+  source: "gradebook" | "content"
+  instructions?: string
+}
+
+// --- Trader Types ---
+
+export type TraderTab = "chat" | "portfolio" | "watchlist" | "market"
+
+export type AssetType = "stock" | "crypto"
+
+export type TradeSide = "buy" | "sell"
+
+export interface TraderPosition {
+  id: string
+  symbol: string
+  assetType: AssetType
+  shares: number
+  avgCost: number
+  currentPrice: number
+  marketValue: number
+  unrealizedPnl: number
+  unrealizedPnlPct: number
+}
+
+export interface TraderTrade {
+  id: string
+  symbol: string
+  assetType: AssetType
+  side: TradeSide
+  shares: number
+  price: number
+  total: number
+  realizedPnl: number | null
+  executedAt: string
+}
+
+export interface TraderPortfolio {
+  cash: number
+  totalValue: number
+  positions: TraderPosition[]
+  dayPnl: number
+  totalPnl: number
+  totalPnlPct: number
+}
+
+export interface TraderQuote {
+  symbol: string
+  assetType: AssetType
+  price: number
+  change24h: number | null
+  changePercent24h: number | null
+  high24h: number | null
+  low24h: number | null
+  volume: number | null
+  isHalal: boolean
+  fetchedAt: string
+}

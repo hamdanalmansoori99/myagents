@@ -5,6 +5,8 @@ import ChatInterface from "@/components/ChatInterface"
 import TaskList from "@/components/TaskList"
 import XPBar from "@/components/XPBar"
 import StatusBadge from "@/components/StatusBadge"
+import ScholarDashboard from "@/components/scholar/ScholarDashboard"
+import TraderDashboard from "@/components/trader/TraderDashboard"
 import {
   AGENT_COLORS,
   AGENT_PERSONALITIES,
@@ -90,71 +92,164 @@ export default async function AgentPage({
         </div>
       </div>
 
-      {/* Two-column layout */}
-      <div className="flex flex-col lg:flex-row gap-4">
-        {/* Chat - 60% */}
-        <div
-          className="lg:w-[60%] glass-card overflow-hidden"
-          style={{
-            height: "calc(100vh - 200px)",
-            borderTopColor: color,
-            borderTopWidth: "2px",
-          }}
-        >
-          <ChatInterface
-            slug={slug}
-            initialMessages={messages.slice(-20)}
-          />
-        </div>
-
-        {/* Sidebar - 40% */}
-        <div className="lg:w-[40%] space-y-4">
-          {/* Mobile XP bar */}
-          <div className="sm:hidden glass-card p-4">
-            <XPBar xp={agent.xp} level={agent.level} color={color} slug={slug} />
-          </div>
-
-          {/* Tasks */}
+      {slug === "scholar" ? (
+        /* Scholar: Tabbed dashboard (Chat + Homework + Materials + Briefing) */
+        <div className="flex flex-col lg:flex-row gap-4">
           <div
-            className="glass-card p-4"
-            style={{ borderTopColor: `${color}40`, borderTopWidth: "1px" }}
+            className="lg:w-[65%] glass-card overflow-hidden"
+            style={{ borderTopColor: color, borderTopWidth: "2px" }}
           >
-            <TaskList slug={agent.slug} agentColor={color} />
+            <ScholarDashboard
+              slug={slug}
+              initialMessages={messages.slice(-20)}
+            />
           </div>
-
-          {/* Activity Log */}
-          <div
-            className="glass-card p-4"
-            style={{ borderTopColor: `${color}40`, borderTopWidth: "1px" }}
-          >
-            <h3 className="text-sm font-medium text-white/70 mb-3">
-              Recent Activity
-            </h3>
-            {logs.length === 0 ? (
-              <p className="text-xs text-white/20 text-center py-4">
-                No activity yet
-              </p>
-            ) : (
-              <div className="space-y-2">
-                {logs.map((log) => (
-                  <div
-                    key={log.id}
-                    className="flex items-start gap-2 text-xs"
-                  >
-                    <Clock className="w-3 h-3 text-white/20 mt-0.5 flex-shrink-0" />
-                    <div className="flex-1 min-w-0">
-                      <span className="text-white/50">{log.action}</span>
-                      <span className="text-white/20 ml-2">
-                        {formatRelativeTime(log.createdAt)}
-                      </span>
+          <div className="lg:w-[35%] space-y-4">
+            <div className="sm:hidden glass-card p-4">
+              <XPBar xp={agent.xp} level={agent.level} color={color} slug={slug} />
+            </div>
+            <div
+              className="glass-card p-4"
+              style={{ borderTopColor: `${color}40`, borderTopWidth: "1px" }}
+            >
+              <TaskList slug={agent.slug} agentColor={color} />
+            </div>
+            <div
+              className="glass-card p-4"
+              style={{ borderTopColor: `${color}40`, borderTopWidth: "1px" }}
+            >
+              <h3 className="text-sm font-medium text-white/70 mb-3">
+                Recent Activity
+              </h3>
+              {logs.length === 0 ? (
+                <p className="text-xs text-white/20 text-center py-4">
+                  No activity yet
+                </p>
+              ) : (
+                <div className="space-y-2">
+                  {logs.map((log) => (
+                    <div key={log.id} className="flex items-start gap-2 text-xs">
+                      <Clock className="w-3 h-3 text-white/20 mt-0.5 flex-shrink-0" />
+                      <div className="flex-1 min-w-0">
+                        <span className="text-white/50">{log.action}</span>
+                        <span className="text-white/20 ml-2">
+                          {formatRelativeTime(log.createdAt)}
+                        </span>
+                      </div>
                     </div>
-                  </div>
-                ))}
-              </div>
-            )}
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
         </div>
-      </div>
+      ) : slug === "trader" ? (
+        /* Trader: Tabbed dashboard (Chat + Portfolio + Watchlist + Market) */
+        <div className="flex flex-col lg:flex-row gap-4">
+          <div
+            className="lg:w-[65%] glass-card overflow-hidden"
+            style={{ borderTopColor: color, borderTopWidth: "2px" }}
+          >
+            <TraderDashboard
+              slug={slug}
+              initialMessages={messages.slice(-20)}
+            />
+          </div>
+          <div className="lg:w-[35%] space-y-4">
+            <div className="sm:hidden glass-card p-4">
+              <XPBar xp={agent.xp} level={agent.level} color={color} slug={slug} />
+            </div>
+            <div
+              className="glass-card p-4"
+              style={{ borderTopColor: `${color}40`, borderTopWidth: "1px" }}
+            >
+              <TaskList slug={agent.slug} agentColor={color} />
+            </div>
+            <div
+              className="glass-card p-4"
+              style={{ borderTopColor: `${color}40`, borderTopWidth: "1px" }}
+            >
+              <h3 className="text-sm font-medium text-white/70 mb-3">
+                Recent Activity
+              </h3>
+              {logs.length === 0 ? (
+                <p className="text-xs text-white/20 text-center py-4">
+                  No activity yet
+                </p>
+              ) : (
+                <div className="space-y-2">
+                  {logs.map((log) => (
+                    <div key={log.id} className="flex items-start gap-2 text-xs">
+                      <Clock className="w-3 h-3 text-white/20 mt-0.5 flex-shrink-0" />
+                      <div className="flex-1 min-w-0">
+                        <span className="text-white/50">{log.action}</span>
+                        <span className="text-white/20 ml-2">
+                          {formatRelativeTime(log.createdAt)}
+                        </span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      ) : (
+        /* Operator: Standard two-column layout */
+        <div className="flex flex-col lg:flex-row gap-4">
+          <div
+            className="lg:w-[60%] glass-card overflow-hidden"
+            style={{
+              height: "calc(100vh - 200px)",
+              borderTopColor: color,
+              borderTopWidth: "2px",
+            }}
+          >
+            <ChatInterface
+              slug={slug}
+              initialMessages={messages.slice(-20)}
+            />
+          </div>
+          <div className="lg:w-[40%] space-y-4">
+            <div className="sm:hidden glass-card p-4">
+              <XPBar xp={agent.xp} level={agent.level} color={color} slug={slug} />
+            </div>
+            <div
+              className="glass-card p-4"
+              style={{ borderTopColor: `${color}40`, borderTopWidth: "1px" }}
+            >
+              <TaskList slug={agent.slug} agentColor={color} />
+            </div>
+            <div
+              className="glass-card p-4"
+              style={{ borderTopColor: `${color}40`, borderTopWidth: "1px" }}
+            >
+              <h3 className="text-sm font-medium text-white/70 mb-3">
+                Recent Activity
+              </h3>
+              {logs.length === 0 ? (
+                <p className="text-xs text-white/20 text-center py-4">
+                  No activity yet
+                </p>
+              ) : (
+                <div className="space-y-2">
+                  {logs.map((log) => (
+                    <div key={log.id} className="flex items-start gap-2 text-xs">
+                      <Clock className="w-3 h-3 text-white/20 mt-0.5 flex-shrink-0" />
+                      <div className="flex-1 min-w-0">
+                        <span className="text-white/50">{log.action}</span>
+                        <span className="text-white/20 ml-2">
+                          {formatRelativeTime(log.createdAt)}
+                        </span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

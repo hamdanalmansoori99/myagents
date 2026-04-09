@@ -15,11 +15,16 @@ export const anthropicClient = new Anthropic({
 })
 
 export function streamChat(systemPrompt: string, messages: CoreMessage[]) {
+  // Check if any message has image content — give more tokens for detailed answers
+  const hasImages = messages.some(
+    (m) => Array.isArray(m.content) && m.content.some((p: any) => p.type === "image")
+  )
+
   return streamText({
     model: anthropicModel,
     system: systemPrompt,
     messages,
-    maxTokens: 2048,
+    maxTokens: hasImages ? 4096 : 2048,
   })
 }
 

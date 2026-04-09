@@ -54,10 +54,162 @@ model AgentLog {
   createdAt DateTime @default(now())
 }
 
+model ScholarCache {
+  id        String   @id @default(cuid())
+  dataType  String
+  courseId   String?
+  data      Json
+  fetchedAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([dataType, courseId])
+}
+
 model UserSettings {
   id               String   @id @default(cuid())
   watchlist        Json     @default("[]")
   blackboardConfig Json     @default("{}")
   preferences      Json     @default("{}")
   updatedAt        DateTime @updatedAt
+}
+
+// --- Trader Models ---
+
+model Portfolio {
+  id         String     @id @default(cuid())
+  userId     String     @default("default") @unique
+  cash       Float      @default(100000)
+  totalValue Float      @default(100000)
+  createdAt  DateTime   @default(now())
+  updatedAt  DateTime   @updatedAt
+  positions  Position[]
+  trades     Trade[]
+}
+
+model Position {
+  id           String   @id @default(cuid())
+  portfolioId  String
+  portfolio    Portfolio @relation(fields: [portfolioId], references: [id], onDelete: Cascade)
+  symbol       String
+  assetType    String   // "stock" | "crypto"
+  shares       Float
+  avgCost      Float
+  currentPrice Float    @default(0)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@unique([portfolioId, symbol])
+}
+
+model Trade {
+  id          String   @id @default(cuid())
+  portfolioId String
+  portfolio   Portfolio @relation(fields: [portfolioId], references: [id], onDelete: Cascade)
+  symbol      String
+  assetType   String   // "stock" | "crypto"
+  side        String   // "buy" | "sell"
+  shares      Float
+  price       Float
+  total       Float
+  realizedPnl Float?
+  reasoning   String?  @db.Text // auto-trader reasoning for this trade
+  isAuto      Boolean  @default(false) // true if executed by auto-trader
+  executedAt  DateTime @default(now())
+}
+
+model PriceCache {
+  id               String   @id @default(cuid())
+  symbol           String   @unique
+  assetType        String   // "stock" | "crypto"
+  price            Float
+  change24h        Float?
+  changePercent24h Float?
+  high24h          Float?
+  low24h           Float?
+  volume           Float?
+  fetchedAt        DateTime @default(now())
+}
+
+model MarketIntel {
+  id        String   @id @default(cuid())
+  symbol    String   @unique
+  assetType String   // "stock" | "crypto"
+  data      Json     // analyst recs, metrics, momentum scores, signals
+  score     Float    @default(0) // overall opportunity score 0-100
+  signal    String   @default("hold") // "strong_buy" | "buy" | "hold" | "sell" | "strong_sell"
+  tags      String   @default("") // comma-separated: "trending,undervalued,momentum,earnings_beat"
+  fetchedAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// --- Learning Models ---
+
+model TradeOutcome {
+  id           String   @id @default(cuid())
+  tradeId      String   @unique // links to Trade
+  symbol       String
+  assetType    String
+  side         String   // "buy" | "sell"
+  entryPrice   Float
+  entryScore   Int      // market intel score at time of trade
+  entrySignal  String   // signal at time of trade
+  entryTags    String   // tags at time of trade (comma-separated)
+
+  // Price snapshots after trade
+  price1d      Float?   // price after 1 day
+  price7d      Float?   // price after 7 days
+  price30d     Float?   // price after 30 days
+
+  // Computed returns
+  return1d     Float?   // % return after 1 day
+  return7d     Float?   // % return after 7 days
+  return30d    Float?   // % return after 30 days
+
+  // Was this trade profitable?
+  win1d        Boolean?
+  win7d        Boolean?
+  win30d       Boolean?
+
+  createdAt    DateTime @default(now())
+  evaluatedAt  DateTime? // last time outcomes were checked
+}
+
+model StrategyLesson {
+  id           String   @id @default(cuid())
+  category     String   // "tag_combo" | "score_range" | "signal" | "asset_type" | "pattern"
+  key          String   // e.g. "analyst_favorite+near_52w_low", "score_75_80", "buy_crypto"
+  sampleSize   Int      @default(0) // number of trades analyzed
+  winRate7d    Float?   // % of trades profitable after 7d
+  winRate30d   Float?   // % of trades profitable after 30d
+  avgReturn7d  Float?   // average % return after 7d
+  avgReturn30d Float?   // average % return after 30d
+  bestReturn   Float?   // best single trade return
+  worstReturn  Float?   // worst single trade return
+  confidence   Float    @default(0) // 0-100, based on sample size + consistency
+  insight      String   @db.Text // human-readable lesson
+  isActive     Boolean  @default(true) // false if outdated
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@unique([category, key])
+}
+
+model AdaptiveConfig {
+  id             String   @id @default(cuid())
+  key            String   @unique // "BUY_MIN_SCORE", "SELL_SCORE", etc.
+  defaultValue   Float    // original static value
+  adaptedValue   Float    // current learned value
+  reasoning      String   @db.Text // why it was changed
+  lastUpdated    DateTime @default(now())
+}
+
+model TraderAlert {
+  id          String    @id @default(cuid())
+  symbol      String
+  assetType   String    // "stock" | "crypto"
+  condition   String    // "above" | "below"
+  targetPrice Float
+  triggered   Boolean   @default(false)
+  createdAt   DateTime  @default(now())
+  triggeredAt DateTime?
 }
