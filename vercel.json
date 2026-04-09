@@ -1,6 +1,7 @@
 {
   "crons": [
-    { "path": "/api/cron/scholar", "schedule": "0 8 * * *" },
+    { "path": "/api/cron/scholar", "schedule": "0 6 * * *" },
+    { "path": "/api/cron/scholar", "schedule": "0 18 * * *" },
     { "path": "/api/cron/trader", "schedule": "0 9 * * 1-5" },
     { "path": "/api/cron/operator", "schedule": "0 */6 * * *" }
   ]

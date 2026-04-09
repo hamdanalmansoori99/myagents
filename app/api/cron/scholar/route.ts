@@ -10,49 +10,8 @@ import {
 } from "@/lib/agents"
 import { awardXP } from "@/lib/gamification"
 import { XP_REWARDS, type ChatMessage } from "@/lib/types"
-
-// MOCK DATA - PHASE 1: Replace with real Blackboard scraping in Phase 3
-function getMockAssignments() {
-  const now = new Date()
-  return [
-    {
-      course: "CS 301 - Data Structures",
-      assignment: "Binary Tree Implementation",
-      dueDate: new Date(now.getTime() + 2 * 24 * 60 * 60 * 1000).toISOString().split("T")[0],
-      type: "project",
-    },
-    {
-      course: "CS 301 - Data Structures",
-      assignment: "Chapter 8 Reading Quiz",
-      dueDate: new Date(now.getTime() + 1 * 24 * 60 * 60 * 1000).toISOString().split("T")[0],
-      type: "quiz",
-    },
-    {
-      course: "MATH 240 - Linear Algebra",
-      assignment: "Problem Set 6: Eigenvalues",
-      dueDate: new Date(now.getTime() + 3 * 24 * 60 * 60 * 1000).toISOString().split("T")[0],
-      type: "homework",
-    },
-    {
-      course: "MATH 240 - Linear Algebra",
-      assignment: "Midterm Exam 2",
-      dueDate: new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000).toISOString().split("T")[0],
-      type: "exam",
-    },
-    {
-      course: "ENG 102 - Technical Writing",
-      assignment: "Research Paper Draft",
-      dueDate: new Date(now.getTime() + 5 * 24 * 60 * 60 * 1000).toISOString().split("T")[0],
-      type: "paper",
-    },
-    {
-      course: "PHYS 201 - Mechanics",
-      assignment: "Lab Report: Projectile Motion",
-      dueDate: new Date(now.getTime() + 4 * 24 * 60 * 60 * 1000).toISOString().split("T")[0],
-      type: "lab",
-    },
-  ]
-}
+import { prisma } from "@/lib/prisma"
+import { fetchBlackboardData } from "@/lib/blackboard"
 
 export async function POST(request: NextRequest) {
   const authHeader = request.headers.get("authorization")
@@ -68,8 +27,70 @@ export async function POST(request: NextRequest) {
 
     await updateAgentStatus(agent.id, "working")
 
-    const assignments = getMockAssignments()
-    const prompt = `Here are the current assignments and deadlines from Blackboard:\n\n${JSON.stringify(assignments, null, 2)}\n\nPlease provide a prioritized summary of what's due soon, any urgent items, and recommended study plan for the next few days.`
+    // Get Blackboard cookie from user settings
+    const settings = await prisma.userSettings.findFirst()
+    const bbCookie = (settings?.preferences as any)?.bbCookie as string | undefined
+
+    let prompt: string
+    let assignmentCount = 0
+    let tasksCreated = 0
+
+    if (bbCookie) {
+      // REAL Blackboard data
+      const data = await fetchBlackboardData(bbCookie)
+
+      if (!data) {
+        await updateAgentStatus(agent.id, "alert")
+        await createLog(agent.id, "cron_scholar_auth_expired", {
+          message: "Blackboard session expired. Update cookie in Settings.",
+        })
+        return NextResponse.json({
+          success: false,
+          error: "Blackboard session expired. Update your cookie in Settings.",
+        })
+      }
+
+      assignmentCount = data.assignments.length
+
+      const upcoming = data.assignments.filter((a) => a.status === "upcoming")
+      const overdue = data.assignments.filter((a) => a.status === "overdue")
+
+      prompt = `Here is REAL data from Hamdan's Blackboard at Abu Dhabi University.\n\n`
+      prompt += `**Courses this semester:** ${data.courses.map((c) => c.name).join(", ")}\n\n`
+      prompt += `**Assignments & Deadlines:**\n${JSON.stringify(data.assignments, null, 2)}\n\n`
+      prompt += `Today is ${new Date().toISOString().split("T")[0]}.\n`
+      prompt += `There are ${upcoming.length} upcoming and ${overdue.length} overdue items.\n\n`
+      prompt += `Provide a prioritized summary: what's due soonest, anything overdue that needs immediate attention, and a study plan for the next few days.`
+
+      // Create tasks for upcoming deadlines
+      for (const assignment of upcoming.slice(0, 5)) {
+        const dueStr = assignment.dueDate
+          ? new Date(assignment.dueDate).toLocaleDateString("en-US", {
+              month: "short",
+              day: "numeric",
+            })
+          : "No date"
+        await createTask(agent.id, {
+          title: `${assignment.name} — Due ${dueStr}`,
+          description: `Course: ${assignment.courseName} | Points: ${assignment.pointsPossible}`,
+          priority: overdue.length > 0 ? "high" : "normal",
+        })
+        tasksCreated++
+      }
+
+      // Create urgent tasks for overdue items
+      for (const assignment of overdue) {
+        await createTask(agent.id, {
+          title: `OVERDUE: ${assignment.name}`,
+          description: `Course: ${assignment.courseName} | Was due: ${assignment.dueDate}`,
+          priority: "urgent",
+        })
+        tasksCreated++
+      }
+    } else {
+      // No cookie — fallback message
+      prompt = `No Blackboard connection is configured yet. Let the user know they need to add their Blackboard session cookie in Settings to get real assignment data. For now, suggest they check Blackboard manually and share any upcoming deadlines in chat.`
+    }
 
     const summary = await generateResponse(agent.systemPrompt, prompt)
 
@@ -82,19 +103,11 @@ export async function POST(request: NextRequest) {
     }
     await appendMessage(conversation.id, msg)
 
-    // Create tasks for upcoming deadlines
-    for (const assignment of assignments.slice(0, 3)) {
-      await createTask(agent.id, {
-        title: `${assignment.assignment} — Due ${assignment.dueDate}`,
-        description: `Course: ${assignment.course} | Type: ${assignment.type}`,
-        priority: assignment.type === "exam" ? "urgent" : "normal",
-      })
-    }
-
     await awardXP(agent.id, XP_REWARDS.cron_run, "scheduled_blackboard_check")
     await createLog(agent.id, "cron_scholar", {
-      assignmentsFound: assignments.length,
-      tasksCreated: 3,
+      assignmentsFound: assignmentCount,
+      tasksCreated,
+      source: bbCookie ? "blackboard_live" : "no_connection",
     })
     await updateAgentStatus(agent.id, "idle")
 
